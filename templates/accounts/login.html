@@ -264,6 +264,18 @@
             transition: transform .2s ease, box-shadow .2s ease;
         }
 
+        .btn-login.is-loading { cursor: progress; opacity: .92; pointer-events: none; }
+        .btn-login .btn-spinner {
+            width: 1.05rem; height: 1.05rem; margin-right: .5rem;
+            border: 2px solid rgba(255,255,255,.4); border-top-color: #fff;
+            border-radius: 50%; display: none; vertical-align: -.2em;
+            animation: btn-spin .7s linear infinite;
+        }
+        .btn-login.is-loading .btn-spinner { display: inline-block; }
+        .btn-login.is-loading .bi { display: none; }
+        @keyframes btn-spin { to { transform: rotate(360deg); } }
+        @media (prefers-reduced-motion: reduce) { .btn-login .btn-spinner { animation-duration: 1.6s; } }
+
         .btn-login:hover {
             transform: translateY(-2px);
             box-shadow: 0 15px 38px rgba(34, 197, 94, .42);
@@ -428,8 +440,8 @@
                     <a class="small text-decoration-none" href="{% url 'password_reset' %}">Forgot password?</a>
                 </div>
 
-                <button type="submit" class="btn-login">
-                    Sign in <i class="bi bi-arrow-right-short fs-5" aria-hidden="true"></i>
+                <button type="submit" class="btn-login" data-label="Sign in" data-loading-label="Signing in...">
+                    <span class="btn-spinner" aria-hidden="true"></span><span class="btn-label">Sign in</span> <i class="bi bi-arrow-right-short fs-5" aria-hidden="true"></i>
                 </button>
             </form>
             <button class="pwa-install-button" type="button" data-pwa-install hidden>
@@ -468,7 +480,25 @@
             });
         }
 
+        function setLoginLoading(on) {
+            const btn = document.querySelector(".btn-login");
+            btn.classList.toggle("is-loading", on);
+            btn.setAttribute("aria-busy", String(on));
+            btn.querySelector(".btn-label").textContent = on ? btn.dataset.loadingLabel : btn.dataset.label;
+        }
+
+        document.getElementById("loginForm").addEventListener("submit", (event) => {
+            const btn = document.querySelector(".btn-login");
+            if (btn.classList.contains("is-loading")) {
+                event.preventDefault();
+                return;
+            }
+            // Let the browser paint the loading state before navigating.
+            setLoginLoading(true);
+        });
+
         window.addEventListener("pageshow", () => {
+            setLoginLoading(false);
             clearLoginFields();
             window.setTimeout(clearLoginFields, 100);
             window.setTimeout(clearLoginFields, 500);
