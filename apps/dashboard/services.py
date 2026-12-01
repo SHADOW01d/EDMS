@@ -35,7 +35,7 @@ def _manufacturing_groups():
     family_labels = (
         ("Effective Diet", "effective_diet"),
         ("Presha Masala", "pressure_masala"),
-        ("Asali", "honey"),
+        ("ASALI", "honey"),
     )
     return [
         {

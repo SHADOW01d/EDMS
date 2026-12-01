@@ -277,7 +277,6 @@ def manager_dashboard(request):
             "dashboard_data_is_sample": False,
             "selected_batch": selected_batch,
             "production_request_key": uuid.uuid4(),
-            "honey_bottling_request_key": uuid.uuid4(),
             **report_page_context(request.user, None),
             **report_choices(),
             "report_start_date": report_from_date,
@@ -471,7 +470,6 @@ def factory_dashboard(request):
         show_batch_welcome=show_batch_welcome,
         recently_approved_batch=recently_approved if show_batch_welcome else None,
         production_request_key=uuid.uuid4(),
-        honey_bottling_request_key=uuid.uuid4(),
         **factory_dashboard_data(selected_batch),
     )
 
@@ -790,9 +788,7 @@ def record_production(request):
         )
         product = Product.objects.select_for_update().get(sku=sku, active=True)
         if not is_manufactured_product(product):
-            raise ValueError("Select Effective Diet or Presha Masala. Record Wild Honey in the separate bottling section.")
-        if production_product_family(product) == "honey":
-            raise ValueError("Record Wild Honey using the separate honey bottling section.")
+            raise ValueError("Select Effective Diet, Presha Masala, or Asali.")
 
         production_date_value = request.POST.get("production_date", "").strip()
         production_date = parse_date(production_date_value) if production_date_value else timezone.localdate()
@@ -840,79 +836,6 @@ def record_production(request):
     if request.user.role == User.Role.MANAGER or request.user.is_superuser:
         return redirect(f"{reverse('manager_dashboard')}?batch={request.POST.get('batch_id', '')}")
     return redirect(f"{reverse('factory_dashboard')}?batch={request.POST.get('batch_id', '')}")
-
-
-@login_required(login_url="login")
-@require_POST
-@transaction.atomic
-def record_honey_bottling(request):
-    _require_one_of_roles(request, User.Role.FACTORY, User.Role.MANAGER)
-    batch_id = request.POST.get("batch_id", "").strip()
-    try:
-        batch = ProductionBatch.objects.select_for_update().get(
-            pk=batch_id,
-            status=ProductionBatch.Status.ACTIVE,
-        )
-        raw_honey = Product.objects.select_for_update().get(
-            sku="RAW-RAW-HONEY",
-            category=Product.Category.RAW_MATERIAL,
-            active=True,
-        )
-        jar_packaging = Product.objects.select_for_update().get(
-            sku="PKG-HONEY-CANS",
-            category=Product.Category.PACKAGING,
-            active=True,
-        )
-        bottled_honey = Product.objects.select_for_update().get(
-            sku="HONEY-SINGLE",
-            category=Product.Category.FINISHED_GOOD,
-            active=True,
-        )
-        honey_quantity = _decimal(request.POST.get("honey_quantity"))
-        jars_filled = _decimal(request.POST.get("jars_filled"))
-        if honey_quantity <= 0 or jars_filled <= 0:
-            raise ValueError("Weka idadi ya madumu yaliyotumika na vikopo vilivyojazwa.")
-        if jars_filled != jars_filled.to_integral_value():
-            raise ValueError("Idadi ya vikopo lazima iwe namba kamili.")
-
-        production_date_value = request.POST.get("production_date", "").strip()
-        production_date = parse_date(production_date_value) if production_date_value else timezone.localdate()
-        if production_date is None:
-            raise ValueError("Weka tarehe sahihi ya kufungasha asali.")
-
-        request_key_value = request.POST.get("production_request_key", "").strip()
-        try:
-            request_key = uuid.UUID(request_key_value) if request_key_value else uuid.uuid4()
-        except ValueError as exc:
-            raise ValueError("Invalid production submission key.") from exc
-
-        output = complete_production_output(
-            batch=batch,
-            product=bottled_honey,
-            quantity=jars_filled,
-            consumptions=(
-                (raw_honey, honey_quantity),
-                (jar_packaging, jars_filled),
-            ),
-            created_by=request.user,
-            production_date=production_date,
-            request_key=request_key,
-        )
-        messages.success(
-            request,
-            f"Asali {output.quantity} {bottled_honey.unit} imefungashwa kutoka {honey_quantity} {raw_honey.unit} "
-            f"kwenye batch {batch.reference}.",
-        )
-    except (
-        ValueError,
-        StockLocation.DoesNotExist,
-        Product.DoesNotExist,
-        ProductionBatch.DoesNotExist,
-    ) as exc:
-        messages.error(request, str(exc))
-
-    dashboard = "manager_dashboard" if request.user.role == User.Role.MANAGER or request.user.is_superuser else "factory_dashboard"
-    return redirect(f"{reverse(dashboard)}?batch={batch_id}" if batch_id else dashboard)
 
 
 @login_required(login_url="login")
