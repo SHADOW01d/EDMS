@@ -58,7 +58,6 @@ urlpatterns = [
     path("operations/purchases/record/", dashboard_views.record_purchase, name="record_purchase"),
     path("operations/purchases/<int:purchase_id>/receive/", dashboard_views.receive_saved_purchase, name="receive_saved_purchase"),
     path("operations/production/record/", dashboard_views.record_production, name="record_production"),
-    path("operations/production/bottle-honey/", dashboard_views.record_honey_bottling, name="record_honey_bottling"),
     path("operations/batches/start/", dashboard_views.start_new_batch, name="start_new_batch"),
     path("operations/batches/<int:batch_id>/approve/", dashboard_views.approve_batch_request, name="approve_batch_request"),
     path("operations/batches/<int:batch_id>/reject/", dashboard_views.reject_batch_request, name="reject_batch_request"),
