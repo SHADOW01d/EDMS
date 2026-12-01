@@ -1298,7 +1298,7 @@ class OperationalFlowTests(TestCase):
         self.assertNotContains(page, 'placeholder="New material name (optional)"')
         self.assertNotContains(page, 'name="material_unit"')
 
-    def test_asali_is_recorded_through_the_normal_production_form(self):
+    def test_wild_honey_is_bottled_in_its_own_section_as_three_production_outputs(self):
         factory_user = User.objects.create_user(
             username="honey-production-recorder",
             password="test-password-123",
@@ -1333,23 +1333,35 @@ class OperationalFlowTests(TestCase):
             {"batch": batch.pk},
         )
         self.assertContains(factory_page, honey.name)
-        self.assertContains(factory_page, '<optgroup label="ASALI">')
-        self.assertNotContains(factory_page, "Kufungasha Wild Honey")
+        self.assertContains(factory_page, "Kufungasha Wild Honey kwenye vikopo vya 800 g")
         self.assertNotContains(factory_page, "800 g/pakiti")
+        self.assertContains(factory_page, "Kila kopo maalumu linajazwa asali na lina uzito wa 800 g")
         self.assertNotContains(factory_page, f'<option value="{full_package.sku}">', html=False)
 
-        honey_response = self.client.post(
+        rejected_main_form = self.client.post(
             reverse("record_production"),
             {
                 "batch_id": batch.pk,
                 "sku": honey.sku,
                 "quantity": "30",
-                "production_date": timezone.localdate().isoformat(),
                 "production_request_key": str(uuid.uuid4()),
                 "material_sku": [raw_honey.sku],
                 "material_quantity": ["5"],
                 "packaging_sku": [honey_jars.sku],
                 "packaging_quantity": ["30"],
+            },
+        )
+        self.assertEqual(batch.outputs.count(), 0)
+        self.assertIn("separate honey bottling section", str(list(get_messages(rejected_main_form.wsgi_request))))
+
+        honey_response = self.client.post(
+            reverse("record_honey_bottling"),
+            {
+                "batch_id": batch.pk,
+                "honey_quantity": "5",
+                "jars_filled": "30",
+                "production_date": timezone.localdate().isoformat(),
+                "production_request_key": str(uuid.uuid4()),
             },
         )
 
@@ -1385,7 +1397,7 @@ class OperationalFlowTests(TestCase):
             {consumption.product_id for consumption in bottling_consumptions},
             {raw_honey.pk, honey_jars.pk},
         )
-        self.assertNotContains(manager_page, "Mgawanyo wa Wild Honey")
+        self.assertContains(manager_page, "Mgawanyo wa Wild Honey")
 
         for material, quantity in ((raw_honey, "2"), (honey_jars, "3")):
             purchase_response = self.client.post(
@@ -1399,15 +1411,11 @@ class OperationalFlowTests(TestCase):
             )
             self.assertRedirects(purchase_response, reverse("manager_dashboard"))
         manager_bottling = self.client.post(
-            reverse("record_production"),
+            reverse("record_honey_bottling"),
             {
                 "batch_id": batch.pk,
-                "sku": honey.sku,
-                "quantity": "3",
-                "material_sku": [raw_honey.sku],
-                "material_quantity": ["2"],
-                "packaging_sku": [honey_jars.sku],
-                "packaging_quantity": ["3"],
+                "honey_quantity": "2",
+                "jars_filled": "3",
                 "production_date": timezone.localdate().isoformat(),
                 "production_request_key": str(uuid.uuid4()),
             },
