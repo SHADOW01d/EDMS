@@ -1019,14 +1019,12 @@ def manager_dashboard_data(selected_batch=None):
     purchase_month = purchases.filter(
         purchase_date__gte=month_start
     ).aggregate(total=Sum("total_amount"))["total"] or Decimal("0")
-    purchase_total = purchases.aggregate(
-        total=Sum("total_amount")
-    )["total"] or Decimal("0")
     recent_purchases = list(
         purchases.select_related("supplier", "created_by")
         .prefetch_related("items__product")
-        .order_by("-purchase_date", "-created_at")[:10]
+        .order_by("-purchase_date", "-created_at")
     )
+    purchase_total = sum((p.total_amount or Decimal("0")) for p in recent_purchases)
     loss_month = location_losses(factory, month_start)
     if not factory:
         loss_month = InventoryLedger.objects.filter(
@@ -1314,9 +1312,6 @@ def manager_dashboard_data(selected_batch=None):
         ),
         "recent_sales": batch_sales.select_related("location", "customer").order_by("-sold_at")[:10],
         "recent_purchases": recent_purchases,
-        "recent_purchase_total": sum(
-            (p.total_amount or Decimal("0")) for p in recent_purchases
-        ),
         "recent_batches": (
             ProductionBatch.objects.filter(pk=selected_batch.pk)
             if selected_batch
