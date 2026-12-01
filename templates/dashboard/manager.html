@@ -1173,7 +1173,7 @@ body.sidebar-collapsed .main{margin-left:0}
             <div>
               <div class="hero-eyebrow"><i class="bi bi-gear-wide-connected"></i> Module B — Production</div>
               <h1 class="hero-title">Uzalishaji &amp; <span>Matumizi ya Malighafi</span></h1>
-              <p class="hero-sub">Bidhaa tatu: Effective Diet, Presha Masala, na ASALI.</p>
+              <p class="hero-sub">Bidhaa tatu: Effective Diet, Presha Masala, na Wild Honey inayofungashwa kwenye vikopo maalumu vya 800 g.</p>
             </div>
             <button class="btn-brand" data-bs-toggle="modal" data-bs-target="#modalProduction">
               <i class="bi bi-plus-lg"></i> Rekodi Uzalishaji
@@ -1190,6 +1190,22 @@ body.sidebar-collapsed .main{margin-left:0}
           <div class="role-chips">
             <span class="role-chip"><i class="bi bi-person-gear"></i> Production Supervisor</span>
             <span class="role-chip alt"><i class="bi bi-person-check"></i> Manager / CEO</span>
+          </div>
+        </div>
+
+        <div class="panel mb-4">
+          <div class="panel-head"><div><div class="panel-title"><i class="bi bi-droplet-half text-warning"></i> Mgawanyo wa Wild Honey</div><div class="panel-sub">Asali mbichi ya madumu → vikopo maalumu vya 800 g vya kuuzwa</div></div></div>
+          <div class="panel-body">
+            <form method="post" action="{% url 'record_honey_bottling' %}" class="row g-3 align-items-end">
+              {% csrf_token %}
+              <input type="hidden" name="production_request_key" value="{{ honey_bottling_request_key }}">
+              <div class="col-md-4"><label class="form-label-sm" for="managerHoneyBatch">Batch iliyoidhinishwa</label><select class="form-select" id="managerHoneyBatch" name="batch_id" required><option value="">Chagua batch</option>{% for batch in batches %}{% if batch.status == "ACTIVE" %}<option value="{{ batch.pk }}"{% if selected_batch and selected_batch.pk == batch.pk %} selected{% endif %}>{{ batch.reference }}</option>{% endif %}{% endfor %}</select></div>
+              <div class="col-md-3"><label class="form-label-sm" for="managerHoneyQuantity">Madumu yaliyotumika (galoni)</label><input class="form-control" id="managerHoneyQuantity" name="honey_quantity" type="number" min="0.001" step="0.001" required></div>
+              <div class="col-md-2"><label class="form-label-sm" for="managerHoneyJars">Vikopo vya 800 g vilivyojazwa</label><input class="form-control" id="managerHoneyJars" name="jars_filled" type="number" min="1" step="1" required></div>
+              <div class="col-md-2"><label class="form-label-sm" for="managerHoneyDate">Tarehe</label><input class="form-control" id="managerHoneyDate" name="production_date" type="date" value="{% now 'Y-m-d' %}" required></div>
+              <div class="col-md-1"><button class="btn-brand w-100" type="submit" aria-label="Hifadhi mgawanyo wa asali"><i class="bi bi-check2"></i></button></div>
+              <div class="col-12"><small class="text-muted">Kila kopo la Wild Honey lina uzito wa 800 g kama ilivyo kwenye bidhaa. Stock ipo: {{ raw_honey_stock|floatformat:"-3" }} madumu na {{ honey_jar_stock|floatformat:"-3" }} vikopo tupu. Mfumo utapunguza madumu na idadi hiyo hiyo ya Kopo za Asali, kisha kuongeza vikopo vya Wild Honey kwenye stock ya batch.</small></div>
+            </form>
           </div>
         </div>
 
@@ -2081,7 +2097,7 @@ body.sidebar-collapsed .main{margin-left:0}
             <label class="form-label-sm">Bidhaa inayozalishwa</label>
             <select class="form-select" name="sku" required>
               <option value="">Chagua bidhaa</option>
-              {% for group in manufacturing_groups %}<optgroup label="{{ group.name }}">{% for product in group.products %}<option value="{{ product.sku }}">{{ product.name }}</option>{% endfor %}</optgroup>{% endfor %}
+              {% for group in manufacturing_groups %}{% if group.name != "Asali" %}<optgroup label="{{ group.name }}">{% for product in group.products %}<option value="{{ product.sku }}">{{ product.name }}</option>{% endfor %}</optgroup>{% endif %}{% endfor %}
             </select>
           </div>
           <div class="col-md-6">
@@ -2094,7 +2110,7 @@ body.sidebar-collapsed .main{margin-left:0}
           </div>
           <div class="col-12">
             <div class="alert alert-info mb-0 small">
-              Effective Diet hurekodiwa kwa idadi ya pakiti. ASALI: chagua ASALI, weka idadi ya vikopo, kisha chagua Asali mbichi (madumu) kwenye malighafi na Kopo za Asali kwenye vifungashio.
+              Effective Diet hurekodiwa kwa idadi ya pakiti. Wild Honey ina form yake ya kufungasha kwenye vikopo maalumu vya 800 g hapo juu.
             </div>
           </div>
           <div class="col-12">
